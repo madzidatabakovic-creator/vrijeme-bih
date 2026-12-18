@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Historijski pregled vremena – BiH</title>
+  <script src="podaci.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #2563eb;
+      --teal: #0f766e;
+      --sun: #f59e0b;
+      --rain: #0284c7;
+      --snow: #4f46e5;
+      --soil: #15803d;
+      --smog-mod: #475569;
+      --smog-high: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 1320px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px; background: var(--card); padding: 14px 18px;
+      border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button {
+      padding: 7px 11px; border-radius: 6px; border: 1px solid var(--border);
+      font-size: 0.88rem; background: #fff; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { background: #1d4ed8; }
+
+    .graph-card {
+      background: var(--card); border-radius: 10px; padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07); margin-bottom: 18px;
+    }
+    .graph-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; flex-wrap: wrap; gap: 8px;
+    }
+    .legend { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); align-items: center; flex-wrap: wrap; }
+    .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .nav-btns button { font-weight: 700; padding: 5px 12px; }
+
+    .graph-wrapper {
+      display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+      background: #fff;
+    }
+    .y-axis-col {
+      width: 56px; flex-shrink: 0; background: #f8fafc; border-right: 1px solid var(--border);
+      user-select: none;
+    }
+    .graph-scroll { overflow-x: auto; flex: 1; scroll-behavior: smooth; }
+    .graph-scroll svg { display: block; }
+
+    .detail-bar {
+      margin-top: 10px; background: var(--teal); color: #fff; border-radius: 8px;
+      padding: 12px 18px; display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 14px;
+    }
+    .detail-title { font-size: 0.9rem; opacity: 0.9; margin-bottom: 4px; }
+    .detail-main { display: flex; align-items: center; gap: 14px; }
+    .detail-ico { font-size: 2.1rem; }
+    .detail-temp { font-size: 1.55rem; font-weight: 700; }
+    .detail-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.88rem; }
+    .detail-meta div span { display: block; font-size: 0.72rem; opacity: 0.8; }
+
+    .cal-card {
+      background: var(--card); border-radius: 10px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+      margin-bottom: 8px; text-align: center; font-weight: 600; font-size: 0.85rem; color: var(--muted);
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .day-box {
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;
+      background: #fff; cursor: pointer; transition: all 0.15s;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 190px;
+    }
+    .day-box:hover { border-color: var(--accent); box-shadow: 0 3px 8px rgba(37,99,235,0.12); transform: translateY(-1px); }
+    .day-box.smog-mod { background: #f8fafc; border-left: 4px solid var(--smog-mod); }
+    .day-box.smog-high { background: #fef2f2; border-left: 4px solid var(--smog-high); }
+    .day-box.empty { background: transparent; border: none; cursor: default; pointer-events: none; }
+
+    .day-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px; }
+    .day-num { font-weight: 700; font-size: 1rem; color: var(--text); }
+    .day-ico { font-size: 1.45rem; line-height: 1; }
+    .smog-tag {
+      display: inline-block; font-size: 0.62rem; font-weight: 700; color: #fff;
+      background: var(--smog-mod); padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle;
+    }
+    .smog-tag.high { background: var(--smog-high); }
+
+    .temp-rows { font-size: 0.85rem; line-height: 1.45; margin-bottom: 5px; }
+    .temp-row { display: flex; justify-content: space-between; }
+    .t-night { color: #2563eb; font-weight: 700; }
+    .t-day { color: #dc2626; font-weight: 800; }
+    .t-eve { color: #334155; font-weight: 700; }
+
+    .extra-row {
+      font-size: 0.75rem; padding: 3px 0; border-top: 1px solid #f1f5f9;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; align-items: center;
+    }
+    .badge-rain { color: var(--rain); font-weight: 700; }
+    .badge-snow { color: var(--snow); font-weight: 700; }
+    .badge-soil { color: var(--soil); font-weight: 700; }
+    .badge-vis-ok { color: #15803d; font-weight: 600; }
+    .badge-vis-mod { color: var(--smog-mod); font-weight: 700; }
+    .badge-vis-high { color: var(--smog-high); font-weight: 700; }
+    .badge-dry  { color: #94a3b8; }
+
+    .sun-mini { font-size: 0.76rem; border-top: 1px solid #f1f5f9; padding-top: 4px; }
+    .sun-mini-top { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .sun-bar { width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .sun-fill { height: 100%; background: var(--sun); }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      justify-content: center; align-items: center; padding: 20px; z-index: 100;
+    }
+    .modal {
+      background: #fff; width: 100%; max-width: 960px; max-height: 88vh;
+      overflow-y: auto; border-radius: 12px; padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; color: var(--muted); }
+    tr.smog-row-mod { background: #f1f5f9; }
+    tr.smog-row-high { background: #fee2e2; font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .cal-grid, .cal-weekdays { grid-template-columns: repeat(2, 1fr); }
+      .cal-weekdays { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1 id="pageTitle">Historijski pregled vremena</h1>
+      <div style="font-size:0.82rem; color:var(--muted);">Satni grafik + stvarna METAR magla/smog (SA, TZ, MO), padavine, snijeg i vlažnost tla</div>
+    </div>
+    <div class="controls">
+      <select id="citySelect"></select>
+      <select id="monthSelect"></select>
+      <button class="primary" onclick="exportCSV('daily')">Izvezi mjesec (CSV)</button>
+      <button onclick="exportCSV('hourly')">Izvezi satno (CSV)</button>
+    </div>
+  </header>
+
+  <div class="graph-card">
+    <div class="graph-toolbar">
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#f59e0b;"></span>Satna temp (°C)</span>
+        <span><span class="legend-dot" style="background:#ef4444; height:3px;"></span>0 °C</span>
+        <span><span class="legend-dot" style="background:rgba(100,116,139,0.28); border:1px solid #475569;"></span>Sumaglica / Smog (BR, HZ ili vidlj. ≤ 3 km)</span>
+        <span><span class="legend-dot" style="background:rgba(185,28,28,0.22); border:1px solid #991b1b;"></span>Gusta magla / Jak smog (FG, FZFG ili vidlj. ≤ 1 km)</span>
+      </div>
+      <div class="nav-btns">
+        <button onclick="scrollGraph(-580)">◀ Ranije</button>
+        <button onclick="scrollGraph(580)">Kasnije ▶</button>
+      </div>
+    </div>
+
+    <div class="graph-wrapper">
+      <div class="y-axis-col" id="yAxisCol"></div>
+      <div class="graph-scroll" id="graphScroll"></div>
+    </div>
+
+    <div class="detail-bar" id="detailBar">
+      <div>Klikni na bilo koji 6-satni blok na grafiku za detalje.</div>
+    </div>
+  </div>
+
+  <div class="cal-card">
+    <h2 style="margin:0 0 12px 0; font-size:1.05rem;">Kalendarski pregled (klikni na dan za satnu tabelu 00–23h)</h2>
+    <div class="cal-weekdays">
+      <div>Pon</div><div>Uto</div><div>Sri</div><div>Čet</div><div>Pet</div><div>Sub</div><div>Ned</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle" style="margin:0; font-size:1.1rem;"></h2>
+      <button onclick="closeModal()">✕ Zatvori</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Sat</th><th>Vrijeme</th><th>Temp</th><th>Padavine</th><th>Vidljivost / METAR</th><th>Snijeg tlo</th><th>Osunč.</th><th>Vlaž. tla</th><th>Vjetar</th>
+        </tr>
+      </thead>
+      <tbody id="modalTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const WMO = {
+  0: ["☀️", "Vedro"], 1: ["🌤️", "Pretežno vedro"], 2: ["⛅", "Djelimično oblačno"],
+  3: ["☁️", "Oblačno"], 45: ["🌫️", "Magla / Smog"], 48: ["🌫️❄️", "Ledena magla / Smog"],
+  51: ["🌦️", "Slaba rosulja"], 53: ["🌦️", "Rosulja"], 55: ["🌧️", "Jaka rosulja"],
+  61: ["🌧️", "Slaba kiša"], 63: ["🌧️", "Kiša"], 65: ["🌧️", "Jaka kiša"],
+  71: ["❄️", "Slab snijeg"], 73: ["❄️", "Snijeg"], 75: ["❄️", "Jak snijeg"],
+  77: ["🌨️", "Snježna zrna"], 80: ["🌦️", "Pljusak"], 81: ["🌧️", "Jak pljusak"],
+  82: ["⛈️", "Pljusak"], 85: ["🌨️", "Snježni pljusak"], 86: ["🌨️", "Jak snježni pljusak"],
+  95: ["⛈️", "Grmljavina"], 96: ["⛈️", "Grmljavina s gradom"], 99: ["⛈️", "Jaka grmljavina"]
+};
+const METAR_DESC = {
+  "FZFG": ["🌫️❄️", "Ledena magla"],
+  "FG":   ["🌫️", "Gusta magla"],
+  "FU":   ["🌫️", "Smog / Dim"],
+  "HZ":   ["🌫️", "Smog / Izmaglica"],
+  "BR":   ["🌫️", "Sumaglica"]
+};
+const getWMO = c => WMO[c] || ["🌡️", "Promjenjivo"];
+const MJESECI = ["Januar","Februar","Mart","April","Maj","Juni","Juli","August","Septembar","Oktobar","Novembar","Decembar"];
+const MJESECI_KRATKO = ["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Aug","Sep","Okt","Nov","Dec"];
+const DANI_KRATKO = ["Ned","Pon","Uto","Sri","Čet","Pet","Sub"];
+
+let currentBlocks = [];
+
+function evalHourFog(x) {
+  const wmo = x[5], rain = x[6] || 0, snow = x[7] || 0;
+  const vis = x[8];
+  const mwx = x[12] || "";
+  const noPrecip = rain === 0 && snow === 0;
+
+  if (mwx === "FZFG" || mwx === "FG" || mwx === "FU") return { level: 2, tag: mwx };
+  if (vis !== null && vis !== undefined && vis <= 1.0 && noPrecip) return { level: 2, tag: "MAGLA" };
+
+  if (mwx === "HZ" || mwx === "BR") return { level: 1, tag: mwx };
+  if (vis !== null && vis !== undefined && vis <= 3.0 && noPrecip) return { level: 1, tag: "SMOG" };
+
+  if (vis === null && (wmo === 45 || wmo === 48)) return { level: 1, tag: "MAGLA" };
+  return { level: 0, tag: "" };
+}
+
+function formatPrecip(rain, snow) {
+  const r = rain || 0, s = snow || 0, parts = [];
+  if (s > 0) parts.push(`<span class="badge-snow">❄️ ${s.toFixed(1)} cm</span>`);
+  if (r > 0) parts.push(`<span class="badge-rain">🌧️ ${r.toFixed(1)} mm</span>`);
+  return parts.length ? parts.join(" ") : `<span class="badge-dry">Bez padavina</span>`;
+}
+
+function formatPrecipPlain(rain, snow) {
+  const r = rain || 0, s = snow || 0, parts = [];
+  if (s > 0) parts.push(`❄️ ${s.toFixed(1)} cm`);
+  if (r > 0) parts.push(`🌧️ ${r.toFixed(1)} mm`);
+  return parts.length ? parts.join(" • ") : "0 mm";
+}
+
+function init() {
+  if (!window.WEATHER_DATA) {
+    document.body.innerHTML = "<h2 style='padding:40px;'>Podaci nisu pronađeni. Prvo pokreni <code>azuriraj_vrijeme.py</code>.</h2>";
+    return;
+  }
+  const citySel = document.getElementById("citySelect");
+  Object.keys(window.WEATHER_DATA).forEach(city => {
+    const opt = document.createElement("option");
+    opt.value = city; opt.textContent = city;
+    citySel.appendChild(opt);
+  });
+  citySel.addEventListener("change", () => { populateMonths(); render(); });
+  document.getElementById("monthSelect").addEventListener("change", render);
+
+  populateMonths();
+  render();
+}
+
+function populateMonths() {
+  const city = document.getElementById("citySelect").value;
+  const dates = Object.keys(window.WEATHER_DATA[city]);
+  const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort().reverse();
+  const mSel = document.getElementById("monthSelect");
+  const prev = mSel.value;
+  mSel.innerHTML = "";
+  months.forEach(m => {
+    const [y, mo] = m.split("-");
+    const opt = document.createElement("option");
+    opt.value = m;
+    opt.textContent = `${MJESECI[parseInt(mo, 10) - 1]} ${y}`;
+    mSel.appendChild(opt);
+  });
+  if (months.includes(prev)) mSel.value = prev;
+}
+
+function scrollGraph(dx) {
+  document.getElementById("graphScroll").scrollBy({ left: dx, behavior: "smooth" });
+}
+
+function render() {
+  const city = document.getElementById("citySelect").value;
+  const month = document.getElementById("monthSelect").value;
+  const cityData = window.WEATHER_DATA[city];
+  const days = Object.keys(cityData).filter(d => d.startsWith(month)).sort();
+
+  const [y, mo] = month.split("-");
+  document.getElementById("pageTitle").textContent = `${city} – ${MJESECI[parseInt(mo,10)-1]} ${y}`;
+
+  renderContinuousGraph(city, days, cityData);
+  renderCalendar(city, days, cityData);
+}
+
+function blockBgColor(lvl) {
+  if (lvl === 2) return "rgba(185, 28, 28, 0.18)";
+  if (lvl === 1) return "rgba(100, 116, 139, 0.22)";
+  return "transparent";
+}
+
+function renderContinuousGraph(city, days, cityData) {
+  const BLOCK_W = 58;
+  const DAY_W = BLOCK_W * 4;
+  const TOTAL_W = days.length * DAY_W;
+
+  const HEADER_H = 44;         // datum + satnica 00:00, 06:00...
+  const BADGE_H = 18;          // red za kratku oznaku (☀80%, mm, SMOG)
+  const ICON_HEADROOM = 44;    // prostor iznad najviše temperature za ikonicu + Hi broj
+  const PLOT_TOP = HEADER_H + BADGE_H + ICON_HEADROOM;
+  const PLOT_H = 200;
+  const WIND_H = 34;
+  const TOTAL_H = PLOT_TOP + PLOT_H + WIND_H;
+
+  let allPoints = [];
+  currentBlocks = [];
+
+  days.forEach((d, dIdx) => {
+    const hrs = cityData[d].h || [];
+    const byHour = {};
+    hrs.forEach(h => byHour[h[0]] = h);
+
+    for (let h = 0; h < 24; h++) {
+      const rec = byHour[h];
+      if (rec && rec[1] !== null) {
+        allPoints.push({ x: dIdx * DAY_W + (h + 0.5) * (DAY_W / 24), t: rec[1] });
+      }
+    }
+
+    for (let b = 0; b < 4; b++) {
+      const startH = b * 6;
+      const slice = [];
+      for (let h = startH; h < startH + 6; h++) {
+        if (byHour[h]) slice.push(byHour[h]);
+      }
+      const temps = slice.map(x => x[1]).filter(v => v !== null);
+      const hi = temps.length ? Math.max(...temps) : null;
+      const lo = temps.length ? Math.min(...temps) : null;
+      const sunAvg = slice.length ? Math.round(slice.reduce((s, x) => s + x[2], 0) / slice.length) : 0;
+      const windAvg = slice.length ? Math.round(slice.reduce((s, x) => s + x[4], 0) / slice.length) : 0;
+      const rainSum = slice.reduce((s, x) => s + (x[6] || 0), 0);
+      const snowSum = slice.reduce((s, x) => s + (x[7] || 0), 0);
+      const sdMax = slice.length ? Math.max(...slice.map(x => x[9] || 0)) : 0;
+
+      const visVals = slice.map(x => x[8]).filter(v => v !== null && v !== undefined);
+      const visMin = visVals.length ? Math.min(...visVals) : null;
+
+      const sm1Vals = slice.map(x => x[10]).filter(v => v !== null && v !== undefined);
+      const sm1Avg = sm1Vals.length ? (sm1Vals.reduce((a,b)=>a+b,0)/sm1Vals.length).toFixed(1) : null;
+
+      const evals = slice.map(evalHourFog);
+      const lvl2Count = evals.filter(e => e.level === 2).length;
+      const lvl1Count = evals.filter(e => e.level >= 1).length;
+      const sLvl = lvl2Count >= 2 ? 2 : (lvl1Count >= 2 ? 1 : 0);
+      const topTag = (evals.find(e => e.level === sLvl) || {}).tag || "";
+
+      const codes = slice.map(x => x[5]);
+      let repCode = codes.length ? Math.max(...codes) : 0;
+      if (sLvl === 2 && rainSum === 0 && snowSum === 0) repCode = (topTag === "FZFG" ? 48 : 45);
+      else if (sLvl === 1 && rainSum === 0 && snowSum === 0) repCode = 45;
+
+      currentBlocks.push({
+        idx: currentBlocks.length,
+        city, d, b, startH,
+        x: dIdx * DAY_W + b * BLOCK_W,
+        hi, lo, sunAvg, windAvg, rainSum, snowSum, sdMax, sm1Avg, visMin, sLvl, topTag, repCode
+      });
+    }
+  });
+
+  const rawMin = allPoints.length ? Math.min(...allPoints.map(p => p.t)) : 0;
+  const rawMax = allPoints.length ? Math.max(...allPoints.map(p => p.t)) : 20;
+  const yMin = Math.floor((rawMin - 2) / 2) * 2;
+  const yMax = Math.ceil((rawMax + 2) / 2) * 2;
+  const tempToY = t => PLOT_TOP + PLOT_H - ((t - yMin) / (yMax - yMin || 1)) * PLOT_H;
+
+  const step = (yMax - yMin) > 24 ? 5 : 2;
+  let yAxisSvg = `<svg width="56" height="${TOTAL_H}">`;
+  yAxisSvg += `<text x="28" y="18" text-anchor="middle" font-size="10" fill="#64748b">Vrijeme</text>`;
+  yAxisSvg += `<text x="28" y="38" text-anchor="middle" font-size="10" fill="#64748b">Temp</text>`;
+  yAxisSvg += `<text x="28" y="50" text-anchor="middle" font-size="10" fill="#64748b">(°C)</text>`;
+  for (let t = Math.ceil(yMin / step) * step; t <= yMax; t += step) {
+    const yy = tempToY(t);
+    yAxisSvg += `<text x="48" y="${yy + 4}" text-anchor="end" font-size="11" fill="${t === 0 ? '#ef4444' : '#475569'}" font-weight="700">${t}°</text>`;
+  }
+  yAxisSvg += `<text x="28" y="${PLOT_TOP + PLOT_H + 20}" text-anchor="middle" font-size="10" fill="#64748b">Vjetar</text>`;
+  yAxisSvg += `<text x="28" y="${PLOT_TOP + PLOT_H + 30}" text-anchor="middle" font-size="9" fill="#94a3b8">km/h</text>`;
+  yAxisSvg += `</svg>`;
+  document.getElementById("yAxisCol").innerHTML = yAxisSvg;
+
+  let svg = `<svg width="${TOTAL_W}" height="${TOTAL_H}" id="mainSvg">`;
+
+  for (let t = Math.ceil(yMin / step) * step; t <= yMax; t += step) {
+    const yy = tempToY(t);
+    const isZero = t === 0;
+    svg += `<line x1="0" y1="${yy}" x2="${TOTAL_W}" y2="${yy}" stroke="${isZero ? '#ef4444' : '#e2e8f0'}" stroke-width="${isZero ? 1.4 : 1}" />`;
+  }
+
+  currentBlocks.forEach(bl => {
+    const cx = bl.x + BLOCK_W / 2;
+    svg += `<rect class="blk-rect" data-idx="${bl.idx}" x="${bl.x}" y="${HEADER_H}" width="${BLOCK_W}" height="${TOTAL_H - HEADER_H}" fill="${blockBgColor(bl.sLvl)}" style="cursor:pointer;" onclick="selectBlock(${bl.idx})" />`;
+
+    const hLabel = String(bl.startH).padStart(2, "0") + ":00";
+    svg += `<text x="${cx}" y="36" text-anchor="middle" font-size="10" fill="#64748b">${hLabel}</text>`;
+
+    if (bl.b > 0) {
+      svg += `<line x1="${bl.x}" y1="24" x2="${bl.x}" y2="${TOTAL_H}" stroke="#f1f5f9" stroke-width="1" />`;
+    }
+
+    // Kratka oznaka pri vrhu bloka (smog / padavine / osunčanost)
+    if (bl.sLvl >= 1) {
+      const col = bl.sLvl === 2 ? "#991b1b" : "#334155";
+      svg += `<text x="${cx}" y="${HEADER_H + 13}" text-anchor="middle" font-size="9" font-weight="700" fill="${col}" style="pointer-events:none;">${bl.topTag}</text>`;
+    } else if (bl.snowSum > 0) {
+      svg += `<text x="${cx}" y="${HEADER_H + 13}" text-anchor="middle" font-size="9" font-weight="700" fill="#4f46e5" style="pointer-events:none;">${bl.snowSum.toFixed(1)}cm</text>`;
+    } else if (bl.rainSum > 0) {
+      svg += `<text x="${cx}" y="${HEADER_H + 13}" text-anchor="middle" font-size="9" font-weight="700" fill="#0284c7" style="pointer-events:none;">${bl.rainSum.toFixed(1)}mm</text>`;
+    } else if (bl.b === 1 || bl.b === 2) {
+      svg += `<text x="${cx}" y="${HEADER_H + 13}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d97706" style="pointer-events:none;">☀${bl.sunAvg}%</text>`;
+    }
+
+    // Gornja temperatura (Hi), ikonica odmah iznad nje, i donja temperatura (Lo)
+    const [ico] = getWMO(bl.repCode);
+    if (bl.hi !== null) {
+      const yHi = tempToY(bl.hi) - 9;
+      const yIco = yHi - 16;
+      const yLo = Math.min(PLOT_TOP + PLOT_H - 4, tempToY(bl.lo) + 16);
+
+      svg += `<text x="${cx}" y="${yIco}" text-anchor="middle" font-size="21" style="pointer-events:none;">${ico}</text>`;
+      svg += `<text x="${cx}" y="${yHi}" text-anchor="middle" font-size="13" fill="#0f172a" font-weight="800" style="pointer-events:none;">${Math.round(bl.hi)}°</text>`;
+      if (Math.round(bl.lo) !== Math.round(bl.hi)) {
+        svg += `<text x="${cx}" y="${yLo}" text-anchor="middle" font-size="11.5" fill="#475569" font-weight="700" style="pointer-events:none;">${Math.round(bl.lo)}°</text>`;
+      }
+    }
+
+    svg += `<text x="${cx}" y="${PLOT_TOP + PLOT_H + 22}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569" style="pointer-events:none;">${bl.windAvg}</text>`;
+  });
+
+  days.forEach((d, dIdx) => {
+    const x = dIdx * DAY_W;
+    const dt = new Date(d + "T12:00:00");
+    const label = `${DANI_KRATKO[dt.getDay()]}, ${dt.getDate()}. ${MJESECI_KRATKO[dt.getMonth()]}`;
+    svg += `<line x1="${x}" y1="0" x2="${x}" y2="${TOTAL_H}" stroke="#2563eb" stroke-width="1.6" />`;
+    svg += `<text x="${x + 6}" y="16" font-size="11.5" font-weight="700" fill="#1e293b">${label}</text>`;
+  });
+
+  svg += `<line x1="0" y1="${PLOT_TOP + PLOT_H}" x2="${TOTAL_W}" y2="${PLOT_TOP + PLOT_H}" stroke="#cbd5e1" stroke-width="1" />`;
+
+  if (allPoints.length > 1) {
+    const pts = allPoints.map(p => `${p.x.toFixed(1)},${tempToY(p.t).toFixed(1)}`).join(" ");
+    svg += `<polyline points="${pts}" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round" style="pointer-events:none;" />`;
+  }
+
+  svg += `</svg>`;
+  const scrollEl = document.getElementById("graphScroll");
+  scrollEl.innerHTML = svg;
+
+  scrollEl.scrollLeft = scrollEl.scrollWidth;
+  if (currentBlocks.length) selectBlock(currentBlocks.length - 1);
+}
+
+function selectBlock(idx) {
+  const bl = currentBlocks[idx];
+  if (!bl) return;
+
+  document.querySelectorAll(".blk-rect").forEach(el => {
+    const i = parseInt(el.getAttribute("data-idx"), 10);
+    const bObj = currentBlocks[i];
+    el.setAttribute("fill", i === idx ? "rgba(254, 240, 138, 0.55)" : blockBgColor(bObj.sLvl));
+  });
+
+  const [ico, txt] = (bl.topTag && METAR_DESC[bl.topTag]) ? METAR_DESC[bl.topTag] : getWMO(bl.repCode);
+  const dt = new Date(bl.d + "T12:00:00");
+  const dateFmt = `${DANI_KRATKO[dt.getDay()]}, ${dt.getDate()}. ${MJESECI[dt.getMonth()]} ${dt.getFullYear()}.`;
+  const range = `${String(bl.startH).padStart(2,"0")}:00 — ${String(bl.startH + 6).padStart(2,"0")}:00`;
+
+  document.getElementById("detailBar").innerHTML = `
+    <div>
+      <div class="detail-title">${bl.city} • ${dateFmt} • <strong>${range}</strong></div>
+      <div class="detail-main">
+        <div class="detail-ico">${ico}</div>
+        <div>
+          <div class="detail-temp">${bl.hi !== null ? bl.hi + " / " + bl.lo + " °C" : "—"}</div>
+          <div style="font-size:0.9rem;">${txt} ${bl.topTag ? `(${bl.topTag})` : ''}</div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-meta">
+      <div><span>Min vidljivost</span><strong>👁️ ${bl.visMin !== null ? bl.visMin + " km" : "—"}</strong></div>
+      <div><span>Padavine (6h)</span><strong>${formatPrecipPlain(bl.rainSum, bl.snowSum)}</strong></div>
+      <div><span>Snijeg na tlu</span><strong>🏔️ ${bl.sdMax} cm</strong></div>
+      <div><span>Vlažnost tla</span><strong>🌱 ${bl.sm1Avg !== null ? bl.sm1Avg + "%" : "—"}</strong></div>
+      <div><span>Osunčanost</span><strong>☀️ ${bl.sunAvg}%</strong></div>
+      <div><span>Vjetar</span><strong>💨 ${bl.windAvg} km/h</strong></div>
+    </div>
+  `;
+}
+
+function renderCalendar(city, days, cityData) {
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  if (!days.length) return;
+
+  const isMountain = city === "Bjelašnica" || city === "Prenj";
+  const isHydro = city === "Konjic";
+  const hasMetar = city === "Sarajevo" || city === "Tuzla" || city === "Mostar";
+
+  const firstDate = new Date(days[0] + "T12:00:00");
+  const offset = (firstDate.getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) {
+    const empty = document.createElement("div");
+    empty.className = "day-box empty";
+    grid.appendChild(empty);
+  }
+
+  days.forEach(d => {
+    const r = cityData[d];
+    const hrs = r.h || [];
+
+    const nightT = hrs.filter(x => x[0] >= 0 && x[0] <= 6 && x[1] !== null).map(x => x[1]);
+    const dayT   = hrs.filter(x => x[0] >= 6 && x[0] <= 18 && x[1] !== null).map(x => x[1]);
+    const eveT   = hrs.filter(x => x[0] >= 18 && x[0] <= 23 && x[1] !== null).map(x => x[1]);
+
+    const tNight = nightT.length ? Math.min(...nightT).toFixed(1) : r.min;
+    const tDay   = dayT.length   ? Math.max(...dayT).toFixed(1)   : r.max;
+    const tEve   = eveT.length   ? (eveT.reduce((a,b)=>a+b,0)/eveT.length).toFixed(1) : r.avg;
+
+    const evals = hrs.map(evalHourFog);
+    const lvl2Cnt = evals.filter(e => e.level === 2).length;
+    const lvl1Cnt = evals.filter(e => e.level >= 1).length;
+    const sLvl = lvl2Cnt >= 3 ? 2 : (lvl1Cnt >= 4 ? 1 : 0);
+
+    const [ico] = getWMO(sLvl >= 1 && (r.rain || 0) === 0 && (r.snow || 0) === 0 ? 45 : r.c);
+    const dayNum = parseInt(d.slice(8, 10), 10);
+
+    let specialRow = "";
+    if (isMountain) {
+      specialRow = `<div class="extra-row"><span>🏔️ Visina snijega:</span><span class="badge-snow">${r.sd || 0} cm</span></div>`;
+    } else if (isHydro) {
+      const smTxt = r.sm1 !== null && r.sm1 !== undefined ? `${r.sm1}% / ${r.sm2 ?? "-"}%` : "—";
+      specialRow = `<div class="extra-row"><span>🌱 Vlažnost tla:</span><span class="badge-soil">${smTxt}</span></div>`;
+    } else if (hasMetar) {
+      const visCls = sLvl === 2 ? "badge-vis-high" : (sLvl === 1 ? "badge-vis-mod" : "badge-vis-ok");
+      const visTxt = r.vis !== null && r.vis !== undefined ? `${r.vis} km` : "—";
+      specialRow = `<div class="extra-row"><span>👁️ Min vidljivost:</span><span class="${visCls}">${visTxt}</span></div>`;
+    }
+
+    const box = document.createElement("div");
+    box.className = "day-box" + (sLvl === 2 ? " smog-high" : (sLvl === 1 ? " smog-mod" : ""));
+    box.onclick = () => openDay(city, d);
+    box.innerHTML = `
+      <div>
+        <div class="day-top">
+          <div>
+            <span class="day-num">${dayNum}.</span>
+            ${sLvl === 2 ? '<span class="smog-tag high">GUSTA MAGLA</span>' : (sLvl === 1 ? '<span class="smog-tag">SMOG/MAGLA</span>' : '')}
+          </div>
+          <div class="day-ico" title="${getWMO(r.c)[1]}">${ico}</div>
+        </div>
+        <div class="temp-rows">
+          <div class="temp-row"><span>Noć (min):</span><span class="t-night">${tNight}°C</span></div>
+          <div class="temp-row"><span>Dan (max):</span><span class="t-day">${tDay}°C</span></div>
+          <div class="temp-row"><span>Veče:</span><span class="t-eve">${tEve}°C</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="extra-row">${formatPrecip(r.rain, r.snow)}</div>
+        ${specialRow}
+        <div class="sun-mini">
+          <div class="sun-mini-top"><span>☀️ Osunčanost</span><strong>${r.sun}%</strong></div>
+          <div class="sun-bar"><div class="sun-fill" style="width:${r.sun}%"></div></div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(box);
+  });
+}
+
+function openDay(city, d) {
+  const r = window.WEATHER_DATA[city][d];
+  document.getElementById("modalTitle").textContent = `${city} – ${d.split("-").reverse().join(".")} (Satni prikaz 00–23h)`;
+  document.getElementById("modalBg").style.display = "flex";
+
+  document.getElementById("modalTable").innerHTML = (r.h || []).map(x => {
+    const ev = evalHourFog(x);
+    const [ico, txt] = (x[12] && METAR_DESC[x[12]]) ? METAR_DESC[x[12]] : getWMO(x[5]);
+    const rowCls = ev.level === 2 ? "smog-row-high" : (ev.level === 1 ? "smog-row-mod" : "");
+    const visTxt = x[8] !== null && x[8] !== undefined ? `${x[8]} km${x[12] ? " (" + x[12] + ")" : ""}` : (x[12] || "—");
+    return `<tr class="${rowCls}">
+      <td><strong>${String(x[0]).padStart(2, "0")}:00</strong></td>
+      <td>${ico} ${txt}</td>
+      <td><strong>${x[1]} °C</strong></td>
+      <td>${formatPrecip(x[6], x[7])}</td>
+      <td>${visTxt}</td>
+      <td>${x[9] || 0} cm</td>
+      <td>${x[2]}%</td>
+      <td>${x[10] !== null && x[10] !== undefined ? x[10] + "%" : "—"}</td>
+      <td>${x[4]} km/h</td>
+    </tr>`;
+  }).join("");
+}
+
+function closeModal() { document.getElementById("modalBg").style.display = "none"; }
+
+function exportCSV(mode) {
+  const city = document.getElementById("citySelect").value;
+  const month = document.getElementById("monthSelect").value;
+  const cityData = window.WEATHER_DATA[city];
+  const days = Object.keys(cityData).filter(d => d.startsWith(month)).sort();
+
+  let lines = [];
+  if (mode === "daily") {
+    lines.push("Datum;Grad;Min_C;Max_C;Prosjek_C;Osuncanost_%;Min_Vidljivost_km;Kisa_mm;Snijeg_cm;Visina_Snijega_cm;Vlaznost_Tla_Gornji_%;Vlaznost_Tla_Dublji_%;Max_Vjetar_kmh");
+    days.forEach(d => {
+      const r = cityData[d];
+      lines.push(`${d};${city};${r.min};${r.max};${r.avg};${r.sun};${r.vis ?? ""};${r.rain || 0};${r.snow || 0};${r.sd || 0};${r.sm1 ?? ""};${r.sm2 ?? ""};${r.wind}`);
+    });
+  } else {
+    lines.push("Datum;Sat;Grad;Temp_C;Kisa_mm;Snijeg_cm;Vidljivost_km;METAR_Oznaka;Visina_Snijega_cm;Osuncanost_%;Vlaznost_Tla_Gornji_%;Vjetar_kmh");
+    days.forEach(d => {
+      (cityData[d].h || []).forEach(x => {
+        lines.push(`${d};${String(x[0]).padStart(2,"0")}:00;${city};${x[1]};${x[6] || 0};${x[7] || 0};${x[8] ?? ""};${x[12] || ""};${x[9] || 0};${x[2]};${x[10] ?? ""};${x[4]}`);
+      });
+    });
+  }
+
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `vrijeme_${city}_${month}_${mode}.csv`;
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
